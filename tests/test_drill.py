@@ -36,6 +36,12 @@ class Analyse(unittest.TestCase):
         self.assertEqual(len(drill.parse_log(text)), 1)
 
 
+class Gap(unittest.TestCase):
+    def test_frozen_machine_is_detected(self):
+        self.assertLess(drill.longest_gap([ev(t) for t in range(100, 130)]), drill.MAX_GAP)
+        self.assertEqual(drill.longest_gap([ev(100), ev(101), ev(1300)]), 1199)
+
+
 class Stable(unittest.TestCase):
     def test_needs_a_full_quiet_window(self):
         self.assertTrue(drill.is_stable([ev(t) for t in range(50, 101)], 100))

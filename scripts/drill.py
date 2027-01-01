@@ -22,6 +22,7 @@ NS = "llm"
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 STABLE = 45     # seconds without a failure that count as "recovered"
 MAX_WAIT = 600  # give up after this long
+MAX_GAP = 10    # the probe never pauses this long unless the machine froze
 POLICY = "llm-lab-drill-deny"
 
 
@@ -80,6 +81,11 @@ def wait_stable(offset, since=None):
             return True
         time.sleep(3)
     return False
+
+
+def longest_gap(ev):
+    """Longest silence in the probe log. A long one means the run is invalid."""
+    return max((b["t"] - a["t"] for a, b in zip(ev, ev[1:])), default=0)
 
 
 def analyse(ev, t_break, t_repair, alert_at=None):
@@ -258,14 +264,23 @@ def run_once(name, ctx):
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     out = RESULTS / f"{ctx['overlay']}_{name}_{stamp}.json"
     out.write_text(json.dumps({"summary": r, "events": ev}, indent=1))
+    gap = longest_gap(ev)
+    if gap > MAX_GAP:
+        print(f"  INVALID RUN: the probe was silent for {gap:.0f}s. Did the computer sleep? "
+              "It won't be counted in the report. Run it again.")
+        return
     print(f"  users saw errors for {r['impact_s']}s, {r['failed']}/{r['requests']} requests failed"
           f"{'' if recovered else ' (NOT RECOVERED)'}  ->  results/{out.name}")
 
 
 def report():
-    rows = {}
+    rows, skipped = {}, []
     for f in sorted(RESULTS.glob("*.json")):
-        s = json.loads(f.read_text())["summary"]
+        d = json.loads(f.read_text())
+        s, gap = d["summary"], longest_gap(d["events"])
+        if gap > MAX_GAP:
+            skipped.append(f"- `{f.name}`: the probe was silent for {gap:.0f}s, so the machine was frozen")
+            continue
         rows.setdefault((s["env"], s["drill"], s["variant"]), []).append(s)
     if not rows:
         sys.exit("No results yet. Run a drill first.")
@@ -282,6 +297,8 @@ def report():
         lines.append(f"| {env} | {drill} | {variant} | {len(runs)} | {mid(runs, 'impact_s')} "
                      f"({min(w):g}-{max(w):g}){note} | {pct:.1f}% | {mid(runs, 'alert_after_s')} |")
     text = "\n".join(lines) + "\n"
+    if skipped:
+        text += "\nExcluded runs (raw data kept):\n\n" + "\n".join(skipped) + "\n"
     (RESULTS / "SUMMARY.md").write_text(text)
     print(text)
 

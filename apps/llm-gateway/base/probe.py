@@ -85,7 +85,9 @@ def main():
     while True:
         # A thread per request keeps the beat steady when requests hang.
         threading.Thread(target=once, daemon=True).start()
-        nxt += INTERVAL
+        # After a freeze (laptop sleep), skip missed beats instead of sending
+        # them all at once, which would overload the gateway.
+        nxt = max(nxt + INTERVAL, time.time())
         time.sleep(max(0, nxt - time.time()))
 
 
