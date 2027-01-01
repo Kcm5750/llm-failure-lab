@@ -1,0 +1,15 @@
+# scripts/bootstrap.sh fills in REPO_URL and OVERLAY, then applies this.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: llm-gateway, namespace: argocd}
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: llm}
+  source:
+    repoURL: REPO_URL
+    targetRevision: main
+    path: apps/llm-gateway/overlays/OVERLAY
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]
+    retry: {limit: 5}

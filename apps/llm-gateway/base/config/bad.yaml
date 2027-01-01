@@ -1,0 +1,2 @@
+# Used only by the bad-release drill.
+include: [bad-models.yaml, settings.yaml]

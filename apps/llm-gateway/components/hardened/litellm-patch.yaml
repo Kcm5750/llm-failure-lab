@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: litellm, namespace: llm}
+spec:
+  replicas: 2
+  template:
+    spec:
+      terminationGracePeriodSeconds: 45
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: litellm}}
+      containers:
+        - name: litellm
+          # Keep serving while the Service stops sending traffic here.
+          lifecycle:
+            preStop: {sleep: {seconds: 10}}
+          # A database outage no longer removes every pod from service.
+          readinessProbe:
+            httpGet: {path: /health/liveliness, port: http}

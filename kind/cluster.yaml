@@ -1,0 +1,13 @@
+# 1 control plane + 3 workers. "apps" nodes get broken; "tools" holds the
+# database, probe and Prometheus so the measuring equipment survives the drills.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: llm-lab
+nodes:
+  - role: control-plane
+  - role: worker
+    labels: {lab/role: apps}
+  - role: worker
+    labels: {lab/role: apps}
+  - role: worker
+    labels: {lab/role: tools}

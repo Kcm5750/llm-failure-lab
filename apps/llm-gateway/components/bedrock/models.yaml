@@ -1,0 +1,7 @@
+# Real model. No keys here: the pod gets short-lived AWS credentials through
+# EKS Pod Identity (terraform/main.tf).
+model_list:
+  - model_name: chat
+    litellm_params:
+      model: bedrock/global.amazon.nova-2-lite-v1:0
+      aws_region_name: ap-south-1

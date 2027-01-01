@@ -1,0 +1,10 @@
+litellm_settings:
+  callbacks: ["prometheus"]
+  num_retries: 0
+  require_auth_for_metrics_endpoint: false
+general_settings:
+  # Keys seen recently keep working for 10 minutes if Postgres is down.
+  # Trade-off: a revoked key can also keep working for up to 10 minutes.
+  user_api_key_cache_ttl: 600
+  # NOT used on purpose: allow_requests_on_db_unavailable. During an outage it
+  # accepts ANY key, including wrong ones. See README, "A fix I rejected".

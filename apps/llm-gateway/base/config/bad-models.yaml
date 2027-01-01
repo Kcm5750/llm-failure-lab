@@ -1,0 +1,8 @@
+# A realistic mistake: the model was renamed but clients still ask for "chat".
+# The pod starts and passes its health checks, yet every request fails.
+model_list:
+  - model_name: chat-v2
+    litellm_params:
+      model: openai/mock
+      api_key: none
+      mock_response: "ok"

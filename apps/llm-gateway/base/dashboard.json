@@ -1,0 +1,7 @@
+{"uid":"llm-lab","title":"LLM failure lab","schemaVersion":39,"refresh":"5s","time":{"from":"now-15m","to":"now"},
+"panels":[
+{"id":1,"type":"timeseries","title":"Requests per second by outcome","gridPos":{"x":0,"y":0,"w":16,"h":9},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"sum by (outcome) (rate(probe_requests_total[30s]))","legendFormat":"{{outcome}}"}]},
+{"id":2,"type":"stat","title":"Success rate, last 5 minutes","gridPos":{"x":16,"y":0,"w":8,"h":9},"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percent","decimals":2},"overrides":[]},"targets":[{"refId":"A","expr":"100 * sum(increase(probe_requests_total{outcome=\"ok\"}[5m])) / sum(increase(probe_requests_total[5m]))"}]},
+{"id":3,"type":"timeseries","title":"LiteLLM pods ready","gridPos":{"x":0,"y":9,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"kube_deployment_status_replicas_ready{namespace=\"llm\",deployment=\"litellm\"}","legendFormat":"ready"}]},
+{"id":4,"type":"timeseries","title":"Alert firing","gridPos":{"x":12,"y":9,"w":12,"h":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"refId":"A","expr":"ALERTS{alertname=\"LLMGatewayFailing\",alertstate=\"firing\"}","legendFormat":"{{alertname}}"}]}
+]}

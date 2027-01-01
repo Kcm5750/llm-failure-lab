@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: probe}
+spec:
+  selector: {matchLabels: {app: probe}}
+  podMetricsEndpoints: [{port: metrics, interval: 5s}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: litellm}
+spec:
+  selector: {matchLabels: {app: litellm}}
+  podMetricsEndpoints: [{port: http, path: /metrics/, interval: 15s}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: llm-gateway}
+spec:
+  groups:
+    - name: llm-gateway
+      interval: 5s
+      rules:
+        # Alerts on what users feel, not on pod state.
+        - alert: LLMGatewayFailing
+          expr: sum(increase(probe_requests_total{outcome="fail"}[30s])) > 2
+          labels: {severity: critical}
+          annotations:
+            summary: Users are getting errors from the LLM gateway

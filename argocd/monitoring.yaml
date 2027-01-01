@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: monitoring, namespace: argocd}
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: monitoring}
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 97.3.1
+    helm:
+      valuesObject:
+        fullnameOverride: kps
+        alertmanager: {enabled: false}
+        # Control-plane internals are not reachable on kind or EKS.
+        kubeControllerManager: {enabled: false}
+        kubeScheduler: {enabled: false}
+        kubeEtcd: {enabled: false}
+        kubeProxy: {enabled: false}
+        defaultRules: {create: false}
+        prometheusOperator:
+          nodeSelector: {lab/role: tools}
+        kube-state-metrics:
+          nodeSelector: {lab/role: tools}
+        grafana:
+          fullnameOverride: grafana
+          nodeSelector: {lab/role: tools}
+        prometheus:
+          prometheusSpec:
+            nodeSelector: {lab/role: tools}
+            retention: 1d
+            # Pick up the PodMonitors and rules that live next to the app.
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            resources: {requests: {cpu: 200m, memory: 512Mi}}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry: {limit: 5}

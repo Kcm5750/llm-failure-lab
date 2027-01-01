@@ -1,0 +1,16 @@
+name: check
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+      - run: shellcheck -S warning scripts/*.sh
+      - name: Every overlay renders
+        run: for o in apps/llm-gateway/overlays/*/; do kubectl kustomize "$o" > /dev/null; done
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=terraform fmt -check
+      - run: terraform -chdir=terraform init -backend=false -input=false
+      - run: terraform -chdir=terraform validate

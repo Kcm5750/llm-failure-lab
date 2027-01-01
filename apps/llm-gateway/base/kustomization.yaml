@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: llm
+resources: [postgres.yaml, litellm.yaml, probe.yaml, monitoring.yaml]
+configMapGenerator:
+  - name: litellm-config
+    files:
+      - config/config.yaml
+      - config/models.yaml
+      - config/settings.yaml
+      - config/bad.yaml
+      - config/bad-models.yaml
+  - name: probe-script
+    files: [probe.py]
+  - name: llm-lab-dashboard
+    files: [dashboard.json]
+    options:
+      disableNameSuffixHash: true
+      labels: {grafana_dashboard: "1"}

@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: litellm-config
+    namespace: llm
+    behavior: merge
+    files: [models.yaml]
+patches:
+  # One request a second keeps the Bedrock bill and quota use tiny.
+  - target: {kind: Deployment, name: probe}
+    patch: |
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/value
+        value: "1"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: TIMEOUT, value: "10"}

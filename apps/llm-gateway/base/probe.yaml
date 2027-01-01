@@ -1,0 +1,33 @@
+# The measuring instrument: a fake user that calls the gateway on a fixed beat.
+# It runs inside the cluster because "kubectl port-forward" sticks to one pod
+# and would report a fake outage when that pod dies.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: probe}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: probe}}
+  template:
+    metadata: {labels: {app: probe}}
+    spec:
+      nodeSelector: {lab/role: tools}
+      containers:
+        - name: probe
+          image: python:3.13-alpine
+          command: [python, -u, /app/probe.py]
+          env:
+            - {name: TARGET, value: "http://litellm:4000"}
+            - {name: INTERVAL, value: "0.5"}
+            - name: MASTER_KEY
+              valueFrom: {secretKeyRef: {name: llm-secrets, key: LITELLM_MASTER_KEY}}
+            - name: PROBE_KEY
+              valueFrom: {secretKeyRef: {name: llm-secrets, key: PROBE_KEY}}
+          ports: [{name: metrics, containerPort: 8000}]
+          resources:
+            requests: {cpu: 50m, memory: 48Mi}
+            limits: {memory: 128Mi}
+          volumeMounts: [{name: app, mountPath: /app, readOnly: true}]
+      volumes:
+        - name: app
+          configMap: {name: probe-script}
